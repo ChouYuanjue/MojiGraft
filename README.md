@@ -11,24 +11,28 @@
 ## 项目结构
 
 ```
-├── dataset/                # 数据集目录
-│   ├── emoji_images/       # 原始emoji图像
-│   ├── fusion_images/      # 融合后的emoji图像
-│   └── processed/          # 处理后的训练数据
-├── models/                 # 模型定义目录
-├── outputs/                # 模型输出目录
-│   └── unet/               # 训练好的模型权重
-├── resources/              # 资源文件（如字体）
-├── train_unet.py           # 模型训练脚本
-├── infer.py                # 推理脚本
+├── .gitignore              
+├── README.md               # 项目说明文档
 ├── emoji_dataset.py        # 数据集定义
-├── prepare_dataset.py      # 数据集准备脚本
-├── get_emoji_kitchen.py    # 获取Emoji Kitchen数据
-├── render_emojis.py        # 渲染emoji图像
 ├── emoji_fusion_demo.py    # 融合演示脚本
+├── get_emoji_kitchen.py    # 获取Emoji Kitchen数据
+├── infer.py                # 推理脚本
 ├── losses.py               # 损失函数定义
 ├── metrics.py              # 评估指标定义
-└── requirements.txt        # 项目依赖
+├── models/                 
+│   ├── __init__.py         # 模型初始化文件
+│   ├── blocks.py           # 模型构建块
+│   ├── emoji_fusion_model/ # 表情融合模型
+│   ├── unet.py             # UNet模型定义
+│   ├── unet_positional.py  # 带位置编码的UNet模型
+│   └── unet_se.py          # 带SE模块的UNet模型
+├── prepare_dataset.py      # 数据集准备脚本
+├── render_emojis.py        # 渲染emoji图像
+├── requirements.txt        # 项目依赖
+├── resources/              
+│   └── NotoColorEmoji-Regular.ttf # Emoji字体文件
+├── test_train_unet.py      # UNet训练测试脚本
+└── train_unet.py           # 模型训练主脚本
 ```
 
 ## 安装依赖
@@ -96,6 +100,7 @@ python emoji_fusion_demo.py
 
 1. **UNet**：经典的U型编码器-解码器架构，广泛用于图像分割和生成任务。
 2. **SEUNet**：在UNet的基础上加入了Squeeze-and-Excitation (SE)模块，能够自适应地调整通道间的依赖关系。
+3. **UNet with Positional Encoding** ：结合了位置编码的UNet变体，增强模型对空间关系的理解。
 
 两种模型都接受6通道输入（两个3通道RGB图像的拼接），输出3通道RGB图像。
 
