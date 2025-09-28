@@ -13,3 +13,7 @@ emoji
 pilmoji
 scikit-learn
 lpips
+requests
+beautifulsoup4
+poetry
+mflux
