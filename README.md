@@ -1,39 +1,69 @@
 # AI Emoji Kitchen Lab
 
-这是一个基于深度学习的表情符号（Emoji）融合项目，旨在于通过大模型实现Google Emoji Kitchen风格的表情符号融合，能够将两个不同的emoji融合成一个全新的、富有创意的emoji图像。
+这是一个基于深度学习的表情符号（Emoji）融合项目，旨在通过大模型实现 Google Emoji Kitchen 风格的表情符号融合，能够将两个不同的 emoji 融合成一个全新的、富有创意的 emoji 图像。
 
-**WARNING!!!**: 这个项目为大一小登的首次尝试，暂时没有很好的融合效果，也没有很好的训练策略。目前只是长期项目的占位项目，后续会调整更好的训练策略。请不要视为可直接使用的项目。
+**WARNING!!!**：本项目为大一小登的首次尝试，原始融合效果和训练策略尚不完善，属于长期探索项目。请勿直接用于生产环境。
+
+**WARNING!!!**：由于作者发现现在的多模态模型（如GPT-5）已经在一定程度上可以实现稳定的融合效果，本项目可能不再维护。
+
+---
 
 ## 项目概述
 
-该项目（目前）使用UNet和SEUNet学习emoji之间的融合规律，自动生成两个输入emoji的融合版本。项目已包含完整的工作流程，从数据获取、预处理、模型训练到推理和演示，便于调试。
+本项目目前包含两套训练与生成方案：
+
+### 1. 传统 UNet/SEUNet 方案（原始版本）
+
+- 使用 UNet、SEUNet 及带位置编码的 UNet 架构，学习 emoji 之间的融合规律。
+- 支持完整的数据获取、预处理、模型训练、推理和演示流程。
+- 适合快速实验和调试，结构清晰，易于理解和修改。
+
+### 2. LoRA + Diffusion 方案（open-genmoji 训练方法）
+
+- 新增基于 [open-genmoji](https://github.com/EvanZhouDev/open-genmoji) 的训练方法，结合 LoRA 微调和扩散模型（Diffusion Model）。
+- 能够在更强大的生成模型基础上，针对 emoji kitchen 数据进行定制化训练，提升融合效果和创意性。
+- 支持 LoRA 参数注入，训练效率高，适合大规模或高质量 emoji 生成任务。
+
+- **自定义扩展：本项目对 open-genmoji 方案进行了改进，支持由两个或者多个 emoji 直接作为输入，生成融合图片。**
+- 相关脚本和数据处理已适配多 emoji 输入，包括 `emoji_mapper.py`（emoji与描述映射）、`description_dataset.py`（融合图片描述生成）、`emoji_dataset.py`（数据集定义）等。
+- 数据集文件如 `dataset/emoji_description_mapping.json`、`dataset/fusion_images/metadata.json` 支持多 emoji 组合描述。
+- metaprompt 及 LoRA 训练流程已支持多 emoji 输入，具体可参考 `metaprompt/open-genmoji.md`。
+
+---
 
 ## 项目结构
 
 ```
-├── .gitignore              
-├── README.md               # 项目说明文档
-├── emoji_dataset.py        # 数据集定义
-├── emoji_fusion_demo.py    # 融合演示脚本
-├── get_emoji_kitchen.py    # 获取Emoji Kitchen数据
-├── infer.py                # 推理脚本
-├── losses.py               # 损失函数定义
-├── metrics.py              # 评估指标定义
-├── models/                 
-│   ├── __init__.py         # 模型初始化文件
-│   ├── blocks.py           # 模型构建块
-│   ├── emoji_fusion_model/ # 表情融合模型
-│   ├── unet.py             # UNet模型定义
-│   ├── unet_positional.py  # 带位置编码的UNet模型
-│   └── unet_se.py          # 带SE模块的UNet模型
-├── prepare_dataset.py      # 数据集准备脚本
-├── render_emojis.py        # 渲染emoji图像
-├── requirements.txt        # 项目依赖
-├── resources/              
-│   └── NotoColorEmoji-Regular.ttf # Emoji字体文件
-├── test_train_unet.py      # UNet训练测试脚本
-└── train_unet.py           # 模型训练主脚本
+├── README.md
+├── emoji_dataset.py
+├── emoji_fusion_demo.py
+├── get_emoji_kitchen.py
+├── infer.py
+├── losses.py
+├── metrics.py
+├── emoji_mapper.py           # emoji与描述映射脚本
+├── description_dataset.py    # 生成融合图片描述脚本
+├── models/
+│   ├── blocks.py
+│   ├── unet.py
+│   ├── unet_se.py
+│   ├── unet_positional.py
+│   └── emoji_fusion_model/
+├── prepare_dataset.py
+├── render_emojis.py
+├── requirements.txt
+├── train_unet.py
+├── lora/                # LoRA 相关配置与说明
+│   ├── info.json
+│   ├── LORA_TEMPLATE.md
+│   └── README.md
+├── metaprompt/          # open-genmoji 相关配置
+│   ├── open-genmoji.json
+│   └── open-genmoji.md
+└── ...
 ```
+
+---
 
 ## 安装依赖
 
@@ -41,89 +71,107 @@
 pip install -r requirements.txt
 ```
 
+---
+
 ## 使用指南
 
-### 1. 准备数据集
+### 1. 数据集准备
 
-首先，下载Emoji Kitchen的融合图像数据：
+下载 Emoji Kitchen 融合图像数据：
 
 ```bash
 python get_emoji_kitchen.py
 ```
-再处理生成原始emoji图像：
+
+渲染原始 emoji 图像：
 
 ```bash
 python render_emojis.py
 ```
 
-然后，准备训练数据集：
+生成 emoji 与描述的映射文件：
+
+```bash
+python emoji_mapper.py
+```
+
+根据融合图片生成描述文本：
+
+```bash
+python description_dataset.py
+```
+
+准备训练数据集：
 
 ```bash
 python prepare_dataset.py
 ```
 
-这将在`dataset/processed/`目录下生成训练集、验证集和测试集的JSON文件。
+---
 
-### 2. 训练模型
+### 2. 训练与生成
 
-使用以下命令训练模型：
+#### 2.1 UNet/SEUNet 方案
+
+训练模型：
 
 ```bash
-# 默认使用SEUNet模型
 python train_unet.py
-
-# 也可以通过环境变量指定模型类型
-MODEL=unet python train_unet.py
 ```
 
-训练过程中，模型权重将保存在`outputs/unet/`目录下。
-
-### 3. 融合Emoji
-
-使用训练好的模型进行Emoji融合：
+推理融合：
 
 ```bash
 python infer.py --emoji1 path/to/first_emoji.png --emoji2 path/to/second_emoji.png --ckpt outputs/unet/epoch_10.pt --out output.png
 ```
 
-### 4. 运行演示
+运行演示：
 
 ```bash
 python emoji_fusion_demo.py
 ```
 
-演示脚本提供了一个交互式界面，可以方便地尝试不同emoji的融合效果。
+#### 2.2 LoRA + Diffusion 方案（open-genmoji）
 
-## 模型架构
+1. 按照 `lora/README.md` 和 `metaprompt/open-genmoji.md` 配置 LoRA 微调参数和 Diffusion 训练流程。
+2. 使用 open-genmoji 的训练脚本进行 LoRA 微调，具体流程可参考 [open-genmoji 官方文档](https://github.com/EvanZhouDev/open-genmoji)。
+3. 训练完成后，可通过扩散模型进行高质量 emoji 融合生成。
 
-项目支持两种模型架构：
+**本项目已支持多个 emoji 作为输入进行融合训练和生成，相关 metaprompt 及数据处理均已适配。**
 
-1. **UNet**：经典的U型编码器-解码器架构，广泛用于图像分割和生成任务。
-2. **SEUNet**：在UNet的基础上加入了Squeeze-and-Excitation (SE)模块，能够自适应地调整通道间的依赖关系。
-3. **UNet with Positional Encoding** ：结合了位置编码的UNet变体，增强模型对空间关系的理解。
+---
 
-两种模型都接受6通道输入（两个3通道RGB图像的拼接），输出3通道RGB图像。
+## 模型架构与技术细节
 
-## 技术细节
+- **UNet/SEUNet**：经典 U 型结构，支持通道注意力（SE），可选位置编码。
+- **LoRA+Diffusion**：基于扩散模型，支持 LoRA 微调，适合大规模高质量生成。
+- **损失函数**：L1 + SSIM 组合（L1SSIMLoss）。
+- **优化器**：AdamW，学习率 2e-4。
+- **训练策略**：指数移动平均（EMA）。
 
-- **数据预处理**：将输入图像调整为256×256大小，并进行归一化处理。
-- **损失函数**：使用L1损失和SSIM损失的加权组合（L1SSIMLoss）。
-- **优化器**：使用AdamW优化器，学习率为2e-4。
-- **训练策略**：实现了指数移动平均（Exponential Moving Average）来提高模型性能。
+---
 
 ## 注意事项
 
-1. 训练模型需要较长时间和一定的计算资源，建议使用GPU加速。
-2. 数据集中的emoji文件名使用Unicode编码格式（如`u1f600.png`）。
-3. 运行演示脚本需要在`resources/`目录下放置`NotoColorEmoji-Regular.ttf`字体文件。
+1. 建议使用 GPU 进行训练。
+2. emoji 文件名采用 Unicode 编码。
+3. 需在 `resources/` 目录下放置 `NotoColorEmoji-Regular.ttf` 字体文件。
+4. LoRA+Diffusion 方案需参考 open-genmoji 相关配置和脚本。
+
+---
 
 ## 未来工作
 
-- 使用更合理的loss处理
-- 扩展模型架构，尝试更先进的生成模型
-- 改进融合效果，增强结果的视觉质量和创意性
+- 优化损失函数与训练策略
+- 扩展更先进的生成模型
+- 提升融合效果与创意性
 
+---
 
 ## License
 
 [MIT License](LICENSE)
+
+---
+
+如需英文版或更详细的 open-genmoji 训练流程，请参考 `lora/README.md` 和 `metaprompt/open-genmoji.md`。
