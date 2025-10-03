@@ -43,3 +43,7 @@ logs/
 *.crt
 *.private
 *.secret
+/raw/
+/dist/
+*.egg-info/
+/build/
