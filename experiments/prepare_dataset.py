@@ -16,20 +16,12 @@ def ensure_directory(directory):
         os.makedirs(directory)
 
 def parse_filename(filename):
-    base_name = os.path.splitext(filename)[0]
-    emoji_parts = base_name.split('_')
-
-    if len(emoji_parts) < 2 or not all(part.startswith('u') for part in emoji_parts):
+    # A single underscore separates inputs; hyphens join Unicode scalars.
+    import re
+    parts = os.path.splitext(os.path.basename(filename))[0].lower().split('_')
+    if len(parts) != 2 or not all(re.fullmatch(r'u[0-9a-f]+(?:-u[0-9a-f]+)*', x) for x in parts):
         return None
-    
-    # 这里我们简单地按第一个emoji和第二个emoji来分割，没有考虑一个emoji由多个代码点组成的情况
-    for i, part in enumerate(emoji_parts):
-        if i > 0 and part.startswith('u'):
-            emoji1 = '_'.join(emoji_parts[:i])
-            emoji2 = '_'.join(emoji_parts[i:])
-            return emoji1, emoji2
-
-    return None
+    return tuple(x.replace('-', '_') for x in parts)
 
 def create_dataset():    
     ensure_directory(OUTPUT_DIR)

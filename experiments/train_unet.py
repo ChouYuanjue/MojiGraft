@@ -76,7 +76,7 @@ def main():
     assert os.path.isfile(train_json), "缺少 dataset/processed/train_data.json, 请先运行 prepare_dataset.py"
     assert os.path.isfile(val_json), "缺少 dataset/processed/val_data.json, 请先运行 prepare_dataset.py"
 
-    train_ds = EmojiFusionDataset(train_json, emoji_dir, fusion_dir)
+    train_ds = EmojiFusionDataset(train_json, emoji_dir, fusion_dir, training=True)
     val_ds = EmojiFusionDataset(val_json, emoji_dir, fusion_dir)
 
     use_cuda = torch.cuda.is_available()

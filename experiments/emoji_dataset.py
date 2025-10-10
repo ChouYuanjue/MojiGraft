@@ -1,76 +1,41 @@
-import os
+"""Load registered triplets. The default path is deterministic for evaluation."""
 import json
-from PIL import Image
+from pathlib import Path
 import torch
+from PIL import Image
 from torch.utils.data import Dataset
-from torchvision import transforms
+from torchvision.transforms import functional as TF
+
 
 class EmojiFusionDataset(Dataset):
-    def __init__(self, data_file, emoji_dir, fusion_dir, transform=None):
+    def __init__(self, data_file, emoji_dir, fusion_dir, transform=None, *, training=False):
+        self.data = json.loads(Path(data_file).read_text(encoding='utf8'))
+        self.sources = Path(emoji_dir)
+        self.targets = Path(fusion_dir)
+        self.training = training
+        self.transform = transform  # custom transforms operate on the stacked triplet
 
-        with open(data_file, 'r', encoding='utf-8') as f:
-            self.data = json.load(f)
-        
-        self.emoji_dir = emoji_dir
-        self.fusion_dir = fusion_dir
-        
-        if transform is None:
-
-            self.transform = transforms.Compose([
-                transforms.Resize((286, 286)),
-                transforms.RandomCrop((256, 256)),
-                transforms.RandomHorizontalFlip(),
-                transforms.ColorJitter(brightness=0.2, contrast=0.2),
-                transforms.ToTensor(),
-                transforms.Normalize(mean=[0.5, 0.5, 0.5], std=[0.5, 0.5, 0.5])
-            ])
-        else:
-            self.transform = transform
-    
     def __len__(self):
         return len(self.data)
-    
+
     def __getitem__(self, idx):
         item = self.data[idx]
-
-        emoji1_path = os.path.join(self.emoji_dir, item['emoji1'] + '.png')
-        emoji2_path = os.path.join(self.emoji_dir, item['emoji2'] + '.png')
-        
-        fusion_path = os.path.join(self.fusion_dir, item['fusion'])
-        
-        try:
-            def to_rgb_wo_warning(path: str) -> Image.Image:
-                img = Image.open(path)
-                if img.mode == 'P' or img.mode == 'LA' or (img.mode == 'RGBA'):
-                    img = img.convert('RGBA')
-                    bg = Image.new('RGBA', img.size, (255, 255, 255, 255))
-                    bg.paste(img, (0, 0), img)
-                    return bg.convert('RGB')
-                else:
-                    return img.convert('RGB')
-
-            emoji1 = to_rgb_wo_warning(emoji1_path)
-            emoji2 = to_rgb_wo_warning(emoji2_path)
-            fusion = to_rgb_wo_warning(fusion_path)
-            
-            if self.transform:
-                emoji1 = self.transform(emoji1)
-                emoji2 = self.transform(emoji2)
-                fusion = self.transform(fusion)
-
-            input_tensor = torch.cat([emoji1, emoji2], dim=0)
-            
-            return {
-                'input': input_tensor,
-                'target': fusion,
-                'emoji1': item['emoji1'],
-                'emoji2': item['emoji2']
-            }
-        except Exception as e:
-            print(f"加载图像失败 {item['emoji1']}_{item['emoji2']}: {e}")
-            return {
-                'input': torch.zeros(6, 256, 256), 
-                'target': torch.zeros(3, 256, 256),
-                'emoji1': item['emoji1'],
-                'emoji2': item['emoji2']
-            }
+        files = [self.sources / (item[k] + '.png') for k in ('emoji1', 'emoji2')]
+        files.append(self.targets / item['fusion'])
+        size = 286 if self.training else 256
+        images = []
+        for path in files:
+            with Image.open(path) as im:
+                bg = Image.new('RGBA', im.size, 'white')
+                bg.alpha_composite(im.convert('RGBA'))
+                images.append(TF.to_tensor(TF.resize(bg.convert('RGB'), [size, size])))
+        x = torch.stack(images)
+        if self.training:
+            i, j = torch.randint(31, (2,)).tolist()
+            x = x[:, :, i:i+256, j:j+256]
+            if torch.rand(()) < .5:
+                x = x.flip(-1)
+        if self.transform:
+            x = self.transform(x)
+        x = x * 2 - 1
+        return dict(item, input=torch.cat((x[0], x[1])), target=x[2])
