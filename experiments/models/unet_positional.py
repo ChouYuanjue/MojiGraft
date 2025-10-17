@@ -17,51 +17,17 @@ class CenterAwareScaleModule(nn.Module):
         )
     
     def forward(self, x: torch.Tensor, is_center: bool = False) -> torch.Tensor:
-        # 获取特征的统计信息，用于决策
-        scale_params = self.scale_net(x)
-        scale_h = scale_params[:, 0].mean().item()  # 使用整个批次的平均值
-        scale_w = scale_params[:, 1].mean().item()
-        offset_y = scale_params[:, 2].mean().item() - 0.5  # 归一化到 [-0.5, 0.5]
-        offset_x = scale_params[:, 3].mean().item() - 0.5
-        
-        batch_size, c, h, w = x.size()
-        
-        # 如果是中心图像，保持较大的尺寸并居中
+        # Inverse affine map, independently parameterized for every example.
+        params = self.scale_net(x).flatten(1)
+        scale = (.12 + .88 * params[:, :2]).flip(1)
         if is_center:
-            # 中心图像应该占据大部分空间
-            new_h = max(1, int(h * min(scale_h * 1.2, 1.0)))  # 确保不超过原始尺寸
-            new_w = max(1, int(w * min(scale_w * 1.2, 1.0)))
-        else:
-            # 非中心图像应该根据中心图像调整大小和位置
-            new_h = max(1, int(h * scale_h))
-            new_w = max(1, int(w * scale_w))
-        
-        # 对特征图进行缩放
-        x_scaled = F.interpolate(x, size=(new_h, new_w), mode='bilinear', align_corners=False)
-        
-        # 计算填充量以实现居中或偏移
+            scale = .35 + .65 * scale
+        delta = (params[:, 2:].flip(1) * 2 - 1) * (1 - scale)
         if is_center:
-            # 中心图像居中放置
-            pad_top = max(0, (h - new_h) // 2)
-            pad_bottom = max(0, h - new_h - pad_top)
-            pad_left = max(0, (w - new_w) // 2)
-            pad_right = max(0, w - new_w - pad_left)
-        else:
-            # 非中心图像根据偏移参数放置
-            pad_h = h - new_h
-            pad_w = w - new_w
-            
-            # 根据offset参数计算放置位置
-            # offset范围是[-0.5, 0.5]，映射到[0, pad_h]和[0, pad_w]
-            pad_top = max(0, min(pad_h, int(pad_h * (0.5 + offset_y))))
-            pad_bottom = max(0, pad_h - pad_top)
-            pad_left = max(0, min(pad_w, int(pad_w * (0.5 + offset_x))))
-            pad_right = max(0, pad_w - pad_left)
-        
-        # 应用填充
-        x_scaled = F.pad(x_scaled, (pad_left, pad_right, pad_top, pad_bottom))
-        
-        return x_scaled
+            delta = delta * 0
+        theta = torch.cat([torch.diag_embed(1 / scale), (-delta / scale).unsqueeze(-1)], -1)
+        grid = F.affine_grid(theta, x.shape, align_corners=False)
+        return F.grid_sample(x, grid, align_corners=False)
 
 
 class EmojiCenterDetector(nn.Module):
@@ -158,15 +124,7 @@ class PositionalAttention(nn.Module):
         x = x * pos_weight
         
         if skip_x is not None:
-            # 如果skip_x的通道数与center_aware_weights期望的通道数不匹配，则进行通道适配
-            if self.skip_channels is not None and skip_x.size(1) != self.skip_channels:
-                skip_adapted = self.skip_adapter(skip_x)
-            else:
-                skip_adapted = skip_x
-                # 如果通道数仍然不匹配，尝试使用1x1卷积适配
-                if skip_adapted.size(1) != x.size(1):
-                    skip_adapted = nn.Conv2d(skip_adapted.size(1), x.size(1), kernel_size=1).to(device)(skip_adapted)
-            
+            skip_adapted = self.skip_adapter(skip_x) if self.skip_channels is not None else skip_x
             spatial_att = self.center_aware_weights(skip_adapted)
             
             # 如果提供了center_mask，进一步调整空间注意力
@@ -181,7 +139,7 @@ class PositionalAttention(nn.Module):
                 # 根据哪张emoji是中心来调整注意力分布
                 spatial_att = spatial_att * (1.0 - 0.5 * center_mask)  # 中心区域的注意力略微降低
             
-            x = x * spatial_att + x * (1 - spatial_att)
+            x = x * spatial_att + skip_adapted * (1 - spatial_att)
         
         return x
 
@@ -364,7 +322,7 @@ class PositionalUNet(nn.Module):
         # 在上采样层使用位置感知注意力，并传入中心决策
         x = self.up3(x, x2, center_decision)
         
-        aligned_features = self.feature_alignment(x1)
+        aligned_features = self.feature_alignment(x1) + position_guide
         # 在最后一个上采样层也使用中心决策
         x = self.up4(x, aligned_features, center_decision)
         
