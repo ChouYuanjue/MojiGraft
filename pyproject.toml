@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mojigraft"
+version = "0.1.0"
+description = "Layered emoji synthesis from replayable recipes"
+requires-python = ">=3.10"
+dependencies = ["resvg-py>=0.5,<1"]
+
+[project.scripts]
+mojigraft = "mojigraft.__main__:main"
+
+[tool.setuptools]
+packages = ["mojigraft"]
+
+[tool.setuptools.package-data]
+mojigraft = ["book.json"]

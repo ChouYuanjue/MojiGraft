@@ -49,7 +49,9 @@ def passes(n,regions):
     if n in ('cat_face','mouse_face','rabbit_face'):
         cut[(x<75)|(x>181)]=0
     if n in ('red_apple','lemon','peach'): cut[:]=0
-    if n=='octopus': cut[:]=0
+    if n=='octopus':
+        # Remove both protruding eyes on expression swaps.
+        cv2.circle(cut,(51,108),17,255,-1);cv2.circle(cut,(205,108),17,255,-1)
     clean=cv2.inpaint(rgb,cut,6,cv2.INPAINT_TELEA)
     if n=='alien':clean=cv2.inpaint(rgb,cut,6,cv2.INPAINT_NS)
     if n not in ('octopus','red_apple','lemon','peach'):
@@ -88,8 +90,23 @@ def passes(n,regions):
             cv2.ellipse(simple,(128,181 if n=='bear' else 174),(40,34) if n=='bear' else (37,27),0,0,360,255,-1)
         keep=blur(simple,.7)
     rim=keep.copy();rim[cv2.dilate(cut,np.ones((5,5),"uint8"))>0]=0
-    if n=='octopus':rim=keep
-    return dict(base=png(im),blank=png(np.dstack((clean,a))),mask=png(np.dstack((np.full_like(a,255),a))),
+    blank_a=a.copy()
+    if n=='octopus':
+        rim[:]=0
+        body=(np.abs(x-128)<(77-((y-104)/11)**2))
+        blank_a[(cut>0)&~body]=0
+        for v in range(89,127):
+            for u in range(31,70):
+                if cut[v,u]:clean[v,u]=rgb[v,72]
+                if cut[v,256-u]:clean[v,256-u]=rgb[v,184]
+    if n in ('cat_face','mouse_face','rabbit_face'):
+        border=((x<79)|(x>177))&(y>151)
+        whisker=border & ((a>25) & ((rgb[:,:,1]<136) if n=='cat_face' else (rgb[:,:,1]<164)))
+        whisker &= ((x<64)|(x>192)) if n=='cat_face' else ((x<81)|(x>175))
+        if n=='mouse_face':whisker &= y>201
+        rim[border]=byte(whisker[border]*255)
+        keep[border]=rim[border]
+    return dict(base=png(im),blank=png(np.dstack((clean,blank_a))),mask=png(np.dstack((np.full_like(a,255),a))),swapmask=png(np.dstack((np.full_like(a,255),blank_a))),
                 shade=png(np.dstack((np.where(lit>0,255,0).astype('uint8'),shade))),
                 detail=png(np.dstack((rgb,np.minimum(a,keep)))),rim=png(np.dstack((rgb,np.minimum(a,rim)))))
 
