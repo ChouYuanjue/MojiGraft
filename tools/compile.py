@@ -94,7 +94,7 @@ def passes(n,regions):
     if n=='octopus':
         rim[:]=0
         body=(np.abs(x-128)<(77-((y-104)/11)**2))
-        blank_a[(cut>0)&~body]=0
+        blank_a[(y>84)&(y<132)&~body]=0
         for v in range(89,127):
             for u in range(31,70):
                 if cut[v,u]:clean[v,u]=rgb[v,72]
