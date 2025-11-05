@@ -8,16 +8,16 @@ from fetch import REV
 
 # Source, localized label, anchor (x,y), expression width, protected ellipses, headwear anchor
 HOSTS = {
- 'cat':('cat_face','猫',128,167,122,[(96,148,10,15),(160,148,10,15),(128,169,13,11),(128,199,43,27),(36,188,23,34),(220,188,23,34)],(128,87)),
+ 'cat':('cat_face','猫',128,155,122,[(96,148,10,15),(160,148,10,15),(128,169,13,11),(128,199,43,27),(36,188,23,34),(220,188,23,34)],(128,87)),
  'bear':('bear','熊',128,159,133,[(96,132,10,16),(160,132,10,16),(128,182,44,38)],(128,59)),
  'pig':('pig_face','小猪',128,150,126,[(92,130,9,14),(164,130,9,14),(128,174,41,31)],(128,55)),
  'hamster':('hamster','仓鼠',128,171,117,[(96,156,9,15),(160,156,9,15),(128,198,27,24)],(128,91)),
- 'mouse':('mouse_face','小鼠',128,189,101,[(96,179,9,15),(160,179,9,15),(128,212,19,15),(76,222,31,18),(180,222,31,18)],(128,105)),
- 'rabbit':('rabbit_face','兔子',128,170,111,[(104,148,9,15),(152,148,9,15),(128,186,36,27),(54,186,36,23),(202,186,36,23)],(128,92)),
+ 'mouse':('mouse_face','小鼠',128,166,99,[(96,179,9,15),(160,179,9,15),(128,212,19,15),(76,222,31,18),(180,222,31,18)],(128,105)),
+ 'rabbit':('rabbit_face','兔子',128,161,108,[(104,148,9,15),(152,148,9,15),(128,186,36,27),(54,186,36,23),(202,186,36,23)],(128,92)),
  'ghost':('ghost','幽灵',128,104,112,[(100,68,16,16),(156,68,16,16),(128,117,48,40)],(128,35)),
  'alien':('alien','外星人',128,140,151,[(77,131,46,47),(179,131,46,47),(128,201,27,14)],(128,32)),
  'octopus':('octopus','章鱼',128,107,119,[(51,108,16,16),(205,108,16,16)],(128,46)),
- 'jelly':('jellyfish','水母',128,94,99,[],(128,34)),
+ 'jelly':('jellyfish','水母',128,88,93,[],(128,34)),
  'apple':('red_apple','苹果',128,157,130,[(94,45,52,24)],(149,70)),
  'peach':('peach','桃子',128,140,123,[(125,31,90,25)],(128,57)),
  'lemon':('lemon','柠檬',144,140,121,[(65,38,55,26)],(141,51)),
@@ -67,7 +67,12 @@ def passes(n,regions):
     light=blur(light*(a/255),2)/(blur(a.astype(float)/255,2)+1e-6)
     inside=light[a>200]; base=np.percentile(inside,58)
     lit=np.clip((light-base)/max(52,np.std(inside)*2.6),-1,1)
-    shade=byte(np.abs(lit)*np.where(lit>0,95,135))
+    # Simulate a broad softbox and darken the silhouette edge in thick regions.
+    distance=cv2.distanceTransform((a>120).astype('uint8'),cv2.DIST_L2,5)
+    rimlight=np.clip(1-distance/23,0,1)**2
+    glow=np.exp(-((x-173)**2/4200+(y-67)**2/2800))
+    lit=np.clip(lit*.72+.54*glow-.32*rimlight+.09,-1,1)
+    shade=byte(np.abs(lit)*np.where(lit>0,130,128))
     shade[a==0]=0
     keep=blur(mask,1.6)
     if n in ('red_apple','lemon','peach'):keep=blur(((rgb[:,:,1].astype(float)>rgb[:,:,0]*.94)&(y<73)&(mask>0)).astype('uint8')*255,1.)
@@ -101,7 +106,16 @@ def passes(n,regions):
                 if cut[v,256-u]:clean[v,256-u]=rgb[v,184]
     if n in ('cat_face','mouse_face','rabbit_face'):
         border=((x<79)|(x>177))&(y>151)
-        whisker=border & ((a>25) & ((rgb[:,:,1]<136) if n=='cat_face' else (rgb[:,:,1]<164)))
+        edge=np.minimum(x,255-x)
+        line_a,line_b={
+            'cat_face':(156+.45*edge,222-.45*edge),
+            'mouse_face':(212,260-.46*edge),
+            'rabbit_face':(172,210-.27*edge)}[n]
+        width=4 if n!='cat_face' else 5
+        whisker=border & (a>25) & ((abs(y-line_a)<width)|(abs(y-line_b)<width))
+        if n=='cat_face':whisker &= rgb[:,:,1]<137
+        elif n=='mouse_face':whisker &= rgb[:,:,1]<158
+        else:whisker &= rgb[:,:,1]<180
         whisker &= ((x<64)|(x>192)) if n=='cat_face' else ((x<81)|(x>175))
         if n=='mouse_face':whisker &= y>201
         rim[border]=byte(whisker[border]*255)
