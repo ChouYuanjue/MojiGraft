@@ -67,7 +67,7 @@ $$
 **如何把属性绑定到位置？** 设 *i* 为主体位置，*j* 为供体位置，*S* 为供体候选区域。局部对应可表示为：
 
 $$
-P_{ij}=\operatorname{softmax}_{j\in S}\left(q_i^\top k_j/\sqrt d+b_{ij}\right),\qquad T_i=\sum_{j\in S}P_{ij}v_j.
+P_{ij}=\mathrm{softmax}_{j\in S}\left(q_i^\top k_j/\sqrt d+b_{ij}\right),\qquad T_i=\sum_{j\in S}P_{ij}v_j.
 $$
 
 主体位置的查询向量在 *d* 维共享特征空间中匹配供体的键向量，偏置项 *b* 表达几何兼容性。供体的值向量按对应权重聚合，得到主体坐标系下的迁移特征。纹理可以让多个位置重复引用同一块图案，部件替换则要求接缝在空间上连续。两者需要不同的对应约束。

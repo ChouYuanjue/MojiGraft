@@ -67,7 +67,7 @@ The composition planner needs evidence at two scales. Global descriptors support
 **Binding a trait.** For a host position *i*, a donor position *j* and a candidate donor region *S*, one formulation of the correspondence is
 
 $$
-P_{ij}=\operatorname{softmax}_{j\in S}\left(q_i^\top k_j/\sqrt d+b_{ij}\right),\qquad T_i=\sum_{j\in S}P_{ij}v_j.
+P_{ij}=\mathrm{softmax}_{j\in S}\left(q_i^\top k_j/\sqrt d+b_{ij}\right),\qquad T_i=\sum_{j\in S}P_{ij}v_j.
 $$
 
 Host queries select donor keys in a shared feature space of dimension *d*. The bias *b* expresses geometric compatibility. Donor values carry appearance into the host frame. Repeated textures allow many target locations to draw on the same patch; a replacement part needs a coherent boundary. The operator determines which correspondence makes sense.
