@@ -1,6 +1,6 @@
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/identity/wordmark-dark.svg"><img width="410" src="assets/identity/wordmark.svg" alt="MojiGraft"></picture></p>
 <h1 align="center">从视觉参考中学习可控的概念合成</h1>
-<p align="center"><a href="README.md">English</a> · <b>简体中文</b>　 /　 <a href="#architecture">总体架构</a> · <a href="#learning">视觉学习</a> · <a href="#recipe">Graft Recipe</a> · <a href="#code">研究代码</a> · <a href="#studio">工作台</a></p>
+<p align="center"><a href="README.md">English</a> · <b>简体中文</b>　 /　 <a href="#architecture">总体架构</a> · <a href="#learning">视觉学习</a> · <a href="#recipe">Graft Recipe</a> · <a href="#code">研究代码</a></p>
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/research/principle-dark.png"><img width="100%" src="assets/research/principle.png" alt="概念示意：保留 A 的环形结构，在局部引入 B 的表面起伏。"></picture></p>
 
@@ -133,35 +133,9 @@ $$
 | 图像重建 | [U-Net](experiments/models/unet.py) · [SE-UNet](experiments/models/unet_se.py) · [Positional U-Net](experiments/models/unet_positional.py) |
 | 训练监督 | [损失函数](experiments/losses.py) · [训练入口](experiments/train_unet.py) · [评价指标](experiments/metrics.py) |
 | 生成建模 | [图像生成](experiments/generateImage.py) · [LoRA 索引](experiments/lora/info.json) · [微调指南](experiments/finetuning/README.md) |
-| 显式渲染 | [图层编译](tools/compile.py) · [Python 渲染器](mojigraft/__init__.py) · [浏览器渲染器](studio/app.js) |
-
-<a id="studio"></a>
-
-## Studio · 编辑与复用组合设计
-
-按下方说明安装依赖后，在仓库根目录运行 `python build.py`，然后用浏览器打开 `dist/index.html`。Studio 离线运行**显式渲染分支**。从内置素材中选定主体，调整表面或表情，然后导出透明 PNG、分层 SVG 或 JSON 配方。SVG 同时保留嵌入式位图、矢量路径与掩码。
-
-Python 包提供同一渲染器的配方接口。在仓库根目录使用 Python 3.10 或更高版本执行：
-
-```bash
-python -m pip install -e .
-python -m mojigraft --list
-```
-
-```python
-from mojigraft import Recipe
-
-edit = Recipe(host="cat", material="cosmos", face="wink", strength=80)
-edit.save("edit.json")
-edit.save("composition.svg")
-```
-
-```bash
-python -m mojigraft --recipe edit.json -o composition.png
-```
 
 ## 资源与致谢
 
 [品牌资产](assets/identity/) · [可编辑科研插图](assets/research/) · [MIT 许可证](LICENSE)
 
-显式渲染分支采用 [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji)，遵循其 [MIT 许可证](assets/LICENSE-Fluent.txt)。生成研究部分参考 [Open Genmoji](https://github.com/EvanZhouDev/open-genmoji)。第三方模型与数据集遵循各自的使用条款。文中样本数量对应研究数据划分，源代码包不含训练图像及模型权重。
+生成研究部分参考 [Open Genmoji](https://github.com/EvanZhouDev/open-genmoji)。第三方模型与数据集遵循各自的使用条款。文中样本数量对应研究数据划分，源代码包不含训练图像及模型权重。

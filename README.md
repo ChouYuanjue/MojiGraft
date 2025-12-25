@@ -1,6 +1,6 @@
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/identity/wordmark-dark.svg"><img width="410" src="assets/identity/wordmark.svg" alt="MojiGraft"></picture></p>
 <h1 align="center">Learning to Compose Visual Concepts from Image References</h1>
-<p align="center"><b>English</b> · <a href="README.zh-CN.md">简体中文</a>　 /　 <a href="#architecture">Architecture</a> · <a href="#learning">Visual learning</a> · <a href="#recipe">Graft Recipe</a> · <a href="#code">Research code</a> · <a href="#studio">Studio</a></p>
+<p align="center"><b>English</b> · <a href="README.zh-CN.md">简体中文</a>　 /　 <a href="#architecture">Architecture</a> · <a href="#learning">Visual learning</a> · <a href="#recipe">Graft Recipe</a> · <a href="#code">Research code</a></p>
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/research/principle-dark.png"><img width="100%" src="assets/research/principle.png" alt="Concept diagram: the open loop of A carries the fluted surface of B."></picture></p>
 
@@ -133,35 +133,9 @@ The practical payoff is a reusable design rule. Across a character series, keep 
 | Reconstruction | [U-Net](experiments/models/unet.py) · [SE-UNet](experiments/models/unet_se.py) · [Positional U-Net](experiments/models/unet_positional.py) |
 | Supervision | [Losses](experiments/losses.py) · [Training](experiments/train_unet.py) · [Metrics](experiments/metrics.py) |
 | Generative modeling | [Image generation](experiments/generateImage.py) · [LoRA catalog](experiments/lora/info.json) · [Fine-tuning guide](experiments/finetuning/README.md) |
-| Explicit rendering | [Layer compiler](tools/compile.py) · [Python renderer](mojigraft/__init__.py) · [Browser renderer](studio/app.js) |
-
-<a id="studio"></a>
-
-## Studio · Inspect and replay a composition
-
-After installing the package as shown below, run `python build.py` from the repository root and open `dist/index.html` in a browser. Studio runs the **explicit rendering path** offline. Choose a host from the bundled library, change a surface or expression, and export a transparent PNG, layered SVG or JSON recipe. SVG embeds raster artwork alongside vector paths and masks.
-
-The Python package exposes the same renderer-specific recipe. From the repository root with Python 3.10 or later:
-
-```bash
-python -m pip install -e .
-python -m mojigraft --list
-```
-
-```python
-from mojigraft import Recipe
-
-edit = Recipe(host="cat", material="cosmos", face="wink", strength=80)
-edit.save("edit.json")
-edit.save("composition.svg")
-```
-
-```bash
-python -m mojigraft --recipe edit.json -o composition.png
-```
 
 ## Resources and credits
 
 [Brand assets](assets/identity/) · [Editable research figures](assets/research/) · [MIT license](LICENSE)
 
-The explicit renderer uses [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) under its [MIT license](assets/LICENSE-Fluent.txt). The generative track draws on [Open Genmoji](https://github.com/EvanZhouDev/open-genmoji). Third-party models and datasets retain their own terms. The reconstruction corpus counts describe the research split; images and checkpoints are separate from the source distribution.
+The generative track draws on [Open Genmoji](https://github.com/EvanZhouDev/open-genmoji). Third-party models and datasets retain their own terms. The reconstruction corpus counts describe the research split; images and checkpoints are separate from the source distribution.
