@@ -139,7 +139,7 @@ The practical payoff is a reusable design rule. Across a character series, keep 
 
 ## Studio · Inspect and replay a composition
 
-Download [MojiGraft.html](MojiGraft.html) and open it locally. Studio runs the **explicit rendering path** offline. Choose a host from the bundled library, change a surface or expression, and export a transparent PNG, layered SVG or JSON recipe. SVG embeds raster artwork alongside vector paths and masks.
+After installing the package as shown below, run `python build.py` from the repository root and open `dist/index.html` in a browser. Studio runs the **explicit rendering path** offline. Choose a host from the bundled library, change a surface or expression, and export a transparent PNG, layered SVG or JSON recipe. SVG embeds raster artwork alongside vector paths and masks.
 
 The Python package exposes the same renderer-specific recipe. From the repository root with Python 3.10 or later:
 
